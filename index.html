@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EKG-Trainer</title>
-<meta name="theme-color" content="#15323a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d1f25" media="(prefers-color-scheme:dark)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="EKG-Trainer">
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <style>
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(font-latin.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(font-ext.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark}
-#sh{max-width:1200px;margin:0 auto;padding:16px 20px 40px;font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif}
+body{margin:0}
+#sh{max-width:1200px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 20px 40px;font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif}
 #sh button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #8a9da3;background:transparent;color:inherit;cursor:pointer}
 #sh .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#sh [hidden]{display:none}
 </style></head><body>
@@ -47,7 +48,7 @@ $('sh-in').onclick=()=>$('sh-lern').click();
 $('sh-lern').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const n=JSON.parse(await f.text());if(!n||typeof n.c!=='object'||typeof n.x!=='object')throw 0;
     const o=JSON.parse(localStorage.getItem(LS)||'{"c":{},"x":{}}');
-    for(const k in n.c)if(!o.c[k]||n.c[k].u>o.c[k].u)o.c[k]=n.c[k];for(const k in n.x)o.x[k]=Math.max(o.x[k]||0,n.x[k]);
+    for(const k in n.c)if(!o.c[k]||n.c[k].u>o.c[k].u)o.c[k]=n.c[k];for(const k in n.x)o.x[k]=Math.max(o.x[k]||0,n.x[k]);o.s=o.s||{};for(const k in n.s||{})o.s[k]={...o.s[k],...n.s[k]};
     localStorage.setItem(LS,JSON.stringify(o));location.reload()
   }catch{say('Das ist keine Lernstand-Datei.')}};
 tx('readonly',s=>s.get('inhalte')).then(o=>{if(check(o))start(o);else $('sh-imp').hidden=false}).catch(()=>{$('sh-imp').hidden=false});
