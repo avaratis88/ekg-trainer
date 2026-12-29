@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EKG-Trainer</title>
+<meta name="theme-color" content="#15323a">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="EKG-Trainer">
+<link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(font-latin.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(font-ext.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{color-scheme:light dark}
+#sh{max-width:1200px;margin:0 auto;padding:16px 20px 40px;font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif}
+#sh button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1.5px solid #8a9da3;background:transparent;color:inherit;cursor:pointer}
+#sh .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#sh [hidden]{display:none}
+</style></head><body>
+<div id="app"></div>
+<div id="sh">
+<section id="sh-imp" hidden><h2>.txt einfügen</h2><p>Die Datei <b>ekg-trainer-inhalte.txt</b> auswählen. Die Inhalte bleiben nur auf diesem Gerät gespeichert.</p></section>
+<div class="row"><button type="button" id="sh-pick">.txt einfügen</button><button type="button" id="sh-out" hidden>Lernstand sichern</button><button type="button" id="sh-in" hidden>Lernstand laden</button><span id="sh-stand"></span></div>
+<p id="sh-msg" role="status"></p>
+<input type="file" id="sh-file" accept=".txt,.json,text/plain,application/json" hidden>
+<input type="file" id="sh-lern" accept=".json,.txt,application/json,text/plain" hidden>
+</div>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),LS='ekg-lernstand-v1',say=t=>$('sh-msg').textContent=t;
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('ekg-trainer',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}})};
+const check=o=>o&&o.app==='ekg-trainer'&&typeof o.css==='string'&&typeof o.body==='string'&&Array.isArray(o.scripts);
+function start(o){
+  const s=document.createElement('style');s.textContent=o.css;document.head.append(s);
+  $('app').innerHTML=o.body;
+  for(const [,code] of o.scripts){const e=document.createElement('script');e.textContent=code;document.body.append(e)}
+  $('sh-out').hidden=$('sh-in').hidden=false;$('sh-stand').textContent='Stand '+o.stand;
+}
+addEventListener('error',e=>say('Fehler in den Inhalten: '+e.message+'. Bitte die Datei neu einfügen.'));
+$('sh-pick').onclick=()=>$('sh-file').click();
+$('sh-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch{}
+  if(!check(o))return say('Das ist nicht die Datei ekg-trainer-inhalte.txt, oder sie ist unvollständig.');
+  try{await tx('readwrite',s=>s.put(o,'inhalte'))}catch{return say('Speichern auf dem Gerät nicht möglich (privates Fenster oder Speicher voll).')}
+  location.reload()};
+$('sh-out').onclick=async()=>{
+  const f=new File([localStorage.getItem(LS)||'{"c":{},"x":{}}'],'ekg-lernstand.json',{type:'application/json'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('sh-in').onclick=()=>$('sh-lern').click();
+$('sh-lern').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const n=JSON.parse(await f.text());if(!n||typeof n.c!=='object'||typeof n.x!=='object')throw 0;
+    const o=JSON.parse(localStorage.getItem(LS)||'{"c":{},"x":{}}');
+    for(const k in n.c)if(!o.c[k]||n.c[k].u>o.c[k].u)o.c[k]=n.c[k];for(const k in n.x)o.x[k]=Math.max(o.x[k]||0,n.x[k]);
+    localStorage.setItem(LS,JSON.stringify(o));location.reload()
+  }catch{say('Das ist keine Lernstand-Datei.')}};
+tx('readonly',s=>s.get('inhalte')).then(o=>{if(check(o))start(o);else $('sh-imp').hidden=false}).catch(()=>{$('sh-imp').hidden=false});
+navigator.storage?.persist?.();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+})();
+</script></body></html>
